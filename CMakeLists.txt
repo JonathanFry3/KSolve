@@ -1,7 +1,12 @@
-cmake_minimum_required(VERSION 3.13)
+cmake_minimum_required(VERSION 3.28)
 project(KSolve LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
-add_compile_options(-DFRYSTL_DEBUG)
+set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} -DFRYSTL_DEBUG")
+if(MSVC)
+    set(CMAKE_CXX_FLAGS_REL "${CMAKE_CXX_FLAGS_RELEASE} /O2")
+else()
+    set(CMAKE_CXX_FLAGS_REL "${CMAKE_CXX_FLAGS_RELEASE} -O3")
+endif()
 
 add_library (KSolveAStar Game.cpp KSolveAStar.cpp GameStateMemory.cpp MoveStorage.cpp)
 
