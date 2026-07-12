@@ -55,7 +55,7 @@ public:
         UpsizeTo(index+1);
         auto& pStack = _stacks[index];
         Guard esperanto(pStack._mutex);
-        pStack.push_back(value);
+        pStack._stack.push_back(value);
     }
     template <std::ranges::range MV>
     void Push(I index, const MV& sequence)
