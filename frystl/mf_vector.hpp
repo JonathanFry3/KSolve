@@ -57,11 +57,19 @@
 // safety guarantees as std::vector.
 //
 // Contrast with std::vector:
-// + The memory required by std::vector is three time size() during
+// + The real memory required by std::vector is 2*size() during
 //   reallocation. Mf_vector never requires more than B extra spaces.
 // + The copying of all the data can make the growing of a large
 //   std::vector relatively slower.
 // - Random access (operator[]) is faster with std::vector.
+// - Multi-threaded algoritms that can use this template to get
+//   stability and which
+//   are to be run in environments with virtual memory would be 
+//   better served by std::vector.  In those environments, 
+//   std::vector::reserve() reserves only address space, not
+//   real memory, so there is little cost in using reserve()
+//   to pre-allocate the address space needed for the largest
+//   supported problem.
 //
 // Contrast with std::deque:
 // + Mf_vector's storage is much more customizable than std::deque's.  
@@ -70,12 +78,13 @@
 //   reallocates the vector of block pointers. (Those are algorithms where
 //   the only write operations are appending elements to the back
 //   and that the read operations do not use end(), so no searches.)
+//   See the contrast with std::vector above.
 // - Std::deque is a deque, i.e. elements can efficiently be pushed to
 //   and popped from the front.
 /*
 MIT License
 
-Copyright (c) 2020-2023 by Jonathan Fry
+Copyright (c) 2020-2026 by Jonathan Fry
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -424,13 +433,13 @@ namespace frystl
         void push_back(const_reference t)
         {
             Grow(_size + 1);
-            Construct(&*End(), t);
+            Construct(Pointer(_size), t);
             ++_size;
         }
         void push_back(value_type&& value)
         {
             Grow(_size + 1);
-            Construct(&*End(), std::move(value));
+            Construct(Pointer(_size), std::move(value));
             ++_size;
         }
         void pop_back() noexcept
@@ -444,12 +453,12 @@ namespace frystl
         reference back() noexcept
         {
             FRYSTL_ASSERT2(_size,"mf_vector::back() on empty vector");
-            return *(MakeIterator(_size-1));
+            return *(Pointer(_size-1));
         }
         const_reference back() const noexcept
         {
             FRYSTL_ASSERT2(_size,"mf_vector::back() on empty vector");
-            return *(MakeIterator(_size-1));
+            return *(Pointer(_size-1));
         }
         reference front() noexcept
         {
@@ -462,7 +471,7 @@ namespace frystl
             return *_blocks.front();
         }
 
-        reference at(size_type index)
+        reference at(size_type index) 
         {
             Verify(index < _size);
             return operator[](index);
@@ -792,6 +801,12 @@ namespace frystl
             return iterator(
                 const_cast<pointer*>(blockPtr), 
                 const_cast<pointer>(*blockPtr + i%BlockSize));
+        }
+        // Return a pointer to the ith element
+        pointer Pointer(size_type i) const noexcept 
+        {
+            const pointer* blockPtr = _blocks.data() + i/BlockSize;
+            return const_cast<pointer>(*blockPtr + i%BlockSize);
         }
     }; // template class mf_vector
     //
